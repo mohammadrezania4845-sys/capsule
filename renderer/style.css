@@ -1,0 +1,292 @@
+/* فونت‌ها: اگر فایل فونت خودتان را داخل پوشه fonts بگذارید، اینجا خودکار استفاده می‌شود */
+@font-face { font-family: "UserLatin"; font-weight: 400; src: url("../fonts/latin-regular.ttf"), url("../fonts/latin-regular.otf"); }
+@font-face { font-family: "UserLatin"; font-weight: 700; src: url("../fonts/latin-bold.ttf"), url("../fonts/latin-bold.otf"); }
+@font-face { font-family: "UserPersian"; font-weight: 400; src: url("../fonts/DAMOON-Regular.ttf"), url("../fonts/persian.ttf"), url("../fonts/persian.otf"); }
+
+:root {
+  /* رنگ‌های تم — با کاور هر آهنگ خودکار عوض می‌شوند (app.js)، همه نیمه‌شفاف برای جلوه شیشه‌ای */
+  --accent: #e8180c;
+  --bg: rgba(26, 26, 26, .55);
+  --panel: rgba(255, 255, 255, .07);
+  --item: rgba(255, 255, 255, .055);
+  --hover: rgba(255, 255, 255, .11);
+  --track: rgba(0, 0, 0, .35);
+  --menu: rgba(40, 40, 40, .72);
+  --red: #e8180c;
+  /* حاشیه و درخشش لبه شیشه */
+  --glass-border: rgba(255, 255, 255, .20);
+  --glass-border-soft: rgba(255, 255, 255, .10);
+  --glass-highlight: rgba(255, 255, 255, .24);
+  /* اندازه کپسول بسته (باید با main.js یکی باشد) */
+  --cap-w: 164px;
+  --cap-h: 33px;
+  /* حاشیه نامرئی دور کارت برای محو نرم سایه (باید با MARGIN در main.js یکی باشد) */
+  --margin: 48px;
+  --latin: "UserLatin", "Playfair Display", "Libre Caslon Text", Georgia, "Times New Roman", serif;
+  --fa: "UserPersian", "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: transparent;
+  color: #fff; font-family: var(--latin);
+  -webkit-user-select: none; user-select: none; cursor: default;
+}
+img { -webkit-user-drag: none; pointer-events: none; display: block; }
+button { font: inherit; color: inherit; }
+
+/* ---------- کارت اصلی (شیشه‌ای، مثل جلوه گلس آیفون) ---------- */
+#card {
+  position: absolute; left: 50%; top: var(--margin); transform: translateX(-50%);
+  isolation: isolate; /* لایه هنری پشت محتوا (artBg) را فقط داخل همین کارت نگه می‌دارد */
+  background: var(--bg);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-border);
+  /* سایه نرم — فضای --margin دور پنجره همین حالا در main.js برایش در نظر گرفته شده، پس دیگر بریده نمی‌شود */
+  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 10px 32px rgba(0, 0, 0, .4);
+  overflow: clip;
+  transition: width .5s var(--ease), height .5s var(--ease), border-radius .5s var(--ease),
+              background-color .7s, border-color .7s, box-shadow .7s;
+}
+#card.s-capsule { width: var(--cap-w); height: var(--cap-h); border-radius: calc(var(--cap-h) / 2); cursor: pointer; }
+#card.s-drop    { width: 382px; height: 370px; border-radius: 57px; }
+#card.s-full    { width: 382px; height: 576px; border-radius: 57px; }
+
+/* ---------- حالت دایره‌ای (بی‌کاری) — وقتی چند ثانیه با موس سراغش نرویم ---------- */
+#card.s-capsule.orb {
+  width: var(--cap-h); /* همان ارتفاع، تا کپسول دقیقاً دایره شود */
+}
+#card.s-capsule.orb #viz { opacity: 0; }
+#card.s-capsule.orb #halo { opacity: 1; }
+
+/* کاور موزیک، محو و بزرگ‌شده، به عنوان نور رنگی پشت شیشه — هسته جلوه گلس */
+#artBg {
+  position: absolute; inset: 0; z-index: -2;
+  width: 100%; height: 100%; object-fit: cover;
+  transform: scale(1.35);
+  filter: blur(46px) saturate(165%) brightness(.7);
+  opacity: 0;
+  transition: opacity .7s ease;
+}
+#artBg.show { opacity: 1; }
+
+/* ---------- کاور ---------- */
+#cover {
+  position: absolute; overflow: hidden; background: #2c2c2c;
+  transition: left .5s var(--ease), top .5s var(--ease), width .5s var(--ease),
+              height .5s var(--ease), border-radius .5s var(--ease);
+}
+#cover img { width: 100%; height: 100%; object-fit: cover; }
+.s-capsule #cover { left: 6px; top: 6px; width: 21px; height: 21px; border-radius: 11px; }
+.s-drop #cover, .s-full #cover { left: 45px; top: 44px; width: 108px; height: 108px; border-radius: 27px; }
+#card.s-capsule.orb #cover { left: 4px; top: 4px; width: 25px; height: 25px; border-radius: 50%; }
+
+/* هاله ویژوالایزر دور دایره، مثل ویس تلگرام — در حالت عادی کپسول نامرئی است */
+#halo {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .4s;
+}
+#halo i {
+  position: absolute; width: 2.5px; height: 5px; border-radius: 1.5px; background: var(--accent);
+  left: 50%; top: 50%; margin: -2.5px 0 0 -1.25px; transition: background-color .6s;
+}
+
+/* ---------- ویژوالایزر ---------- */
+#viz {
+  position: absolute; right: 14px; top: 0; height: var(--cap-h);
+  display: flex; align-items: center; gap: 4px;
+  transition: opacity .25s;
+}
+#viz span {
+  width: 2px; height: 5px; border-radius: 1px; background: var(--accent);
+  transition: height .35s var(--ease), background-color .6s;
+}
+#viz span:nth-child(1) { height: 5px; }
+#viz span:nth-child(2) { height: 9px; }
+#viz span:nth-child(3) { height: 7px; }
+#viz span:nth-child(4) { height: 8px; }
+#viz span:nth-child(5) { height: 4px; }
+#viz.live span { transition: background-color .6s; }
+.s-drop #viz, .s-full #viz { opacity: 0; pointer-events: none; }
+
+/* ---------- اطلاعات و کنترل‌ها ---------- */
+#info { position: absolute; inset: 0; transition: opacity .3s; }
+.s-capsule #info { opacity: 0; pointer-events: none; transition-delay: 0s; }
+.s-drop #info, .s-full #info { opacity: 1; transition-delay: .15s; }
+
+.mq { position: absolute; left: 181px; width: 157px; overflow: hidden; white-space: nowrap; text-transform: uppercase; }
+.mq > span { display: inline-block; }
+.mq.run > span { animation: mq var(--dur, 8s) ease-in-out infinite alternate; }
+@keyframes mq { 0%, 14% { transform: translateX(0); } 86%, 100% { transform: translateX(var(--shift)); } }
+
+#title  { top: 57px; font-size: 15.5px; line-height: 22px; font-weight: 700; letter-spacing: .2px; }
+#artist { top: 78px; font-size: 12px;   line-height: 16px; font-weight: 400; letter-spacing: .2px; }
+
+#controls {
+  position: absolute; left: 181px; top: 94px; width: 157px; height: 30px;
+  display: flex; justify-content: center; align-items: center; gap: 7px;
+}
+#controls button {
+  position: relative; padding: 0; border: 0; background: none;
+  display: grid; place-items: center; cursor: pointer; transition: transform .15s;
+}
+#controls button:hover { transform: scale(1.14); }
+#controls button:active { transform: scale(.94); }
+#btnPrev, #btnNext { width: 24px; height: 24px; }
+#btnPlay { width: 30px; height: 30px; }
+#btnShuffle, #btnRepeat { width: 20px; height: 20px; }
+#controls svg { width: 13px; height: 11px; fill: #fff; overflow: visible; }
+#btnPlay svg { width: 11px; height: 11px; }
+#btnPlay .i-pause { display: none; }
+#card.playing #btnPlay .i-play { display: none; }
+#card.playing #btnPlay .i-pause { display: block; }
+#btnShuffle svg, #btnRepeat svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .42; transition: opacity .2s, stroke .2s; }
+#btnShuffle.active svg, #btnRepeat.active svg { opacity: 1; stroke: var(--accent); }
+#btnRepeat .badge {
+  position: absolute; right: -3px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--accent); color: #1a1a1a; font-size: 7.5px; font-weight: 700; line-height: 11px; text-align: center;
+  display: none; font-family: var(--latin);
+}
+#btnRepeat.one .badge { display: block; }
+
+#seek { position: absolute; left: 181px; top: 122px; width: 157px; height: 16px; cursor: pointer; }
+#seek .track { position: absolute; left: 0; right: 0; top: 9px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .32); }
+#seek .fill  { position: absolute; left: 0; top: 9px; height: 2px; width: 0; border-radius: 2px; background: var(--accent); transition: background-color .6s; }
+#seek .dot   { position: absolute; left: 0; top: 6px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); transition: background-color .6s; }
+
+#times {
+  position: absolute; left: 181px; top: 139px; width: 157px; height: 12px;
+  display: flex; justify-content: space-between;
+  font-size: 9px; letter-spacing: .3px; color: #8d8d8d; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- حالت ۲: جعبه رها کردن (شیشه‌ای) ---------- */
+#dropzone {
+  position: absolute; left: 45px; top: 194px; width: 292px; height: 131px; border-radius: 38px;
+  background: var(--panel); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid var(--glass-border-soft); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  display: grid; place-items: center;
+  opacity: 0; pointer-events: none; transition: opacity .3s, background-color .6s, border-color .2s, box-shadow .2s;
+}
+#dropText { font-family: var(--fa); font-size: 17px; color: #c9c9c9; direction: rtl; text-align: center; padding: 0 18px; line-height: 1.7; transition: color .2s; }
+.s-drop #dropzone { opacity: 1; transition-delay: .2s, 0s, 0s, 0s; }
+#card.dragging #dropzone { background: var(--hover); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#card.dragging #dropText { color: #fff; }
+
+/* ---------- حالت ۳: پلی‌لیست (شیشه‌ای) ---------- */
+#panel {
+  position: absolute; left: 45px; top: 194px; width: 293px; height: 337px; border-radius: 32px;
+  background: var(--panel); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--glass-border-soft); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  overflow: hidden;
+  opacity: 0; pointer-events: none; transition: opacity .3s, background-color .6s, border-color .6s;
+}
+.s-full #panel { opacity: 1; pointer-events: auto; transition-delay: .2s; }
+
+#panelHead { position: absolute; left: 21px; right: 17px; top: 12px; height: 60px; }
+
+#tabs {
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+  padding: 1px 0 7px; direction: rtl;
+}
+#tabs::-webkit-scrollbar { display: none; }
+#tabs button {
+  flex: none; padding: 5px 12px; border-radius: 12px; border: 1px solid var(--glass-border-soft);
+  background: var(--item); color: #c9c9c9; font-family: var(--fa); font-size: 10.5px;
+  white-space: nowrap; cursor: pointer; transition: background-color .2s, color .2s, border-color .2s;
+}
+#tabs button.active { background: var(--accent); color: #1a1a1a; font-weight: 700; border-color: transparent; }
+
+#panelHeadRow2 {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 10px; color: #8d8d8d; letter-spacing: .3px; text-transform: uppercase;
+}
+#btnNewFolder {
+  width: 22px; height: 22px; margin: -2px -2px 0 0; padding: 0; border: 0; background: none; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer; transition: background-color .15s, transform .15s;
+}
+#btnNewFolder:hover { background: var(--hover); transform: scale(1.08); }
+#btnNewFolder svg { width: 13px; height: 13px; fill: none; stroke: #c9c9c9; stroke-width: 1.8; stroke-linecap: round; }
+
+#list { position: absolute; left: 13px; right: 9px; top: 80px; bottom: 15px; overflow-y: auto; overflow-x: hidden; }
+#list::-webkit-scrollbar { width: 8px; }
+#list::-webkit-scrollbar-track { background: linear-gradient(to right, transparent 2px, var(--track) 2px, var(--track) 6px, transparent 6px); }
+#list::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; min-height: 18px; }
+
+.item {
+  position: relative; height: 52px; margin: 0 8px 7px 0; padding-left: 11px; border-radius: 26px;
+  background: var(--item); border: 1px solid var(--glass-border-soft); display: flex; align-items: center; cursor: pointer;
+  transition: background-color .4s, border-color .6s, transform .18s var(--ease);
+}
+.item:hover { background: var(--hover); transition: background-color .15s, transform .18s var(--ease); }
+.item .av { width: 31px; height: 31px; border-radius: 50%; overflow: hidden; flex: none; background: rgba(255, 255, 255, .12); }
+.item .av img { width: 100%; height: 100%; object-fit: cover; }
+.item .meta { flex: 1; min-width: 0; margin-left: 11px; padding-right: 26px; }
+.item .t, .item .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.item .t { font-weight: 700; font-size: 11px; line-height: 13px; letter-spacing: .2px; }
+.item .a { font-size: 8.5px; line-height: 10px; margin-top: 2px; letter-spacing: .2px; }
+.item .dot { display: none; position: absolute; right: 18px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
+.item.current .dot { display: block; }
+.item.dragging { z-index: 5; transition: background .15s; background: rgba(255, 255, 255, .17); box-shadow: 0 8px 20px rgba(0, 0, 0, .55); cursor: grabbing; }
+.item.nested { margin-right: 20px; width: calc(100% - 20px); }
+.item.nested .av { width: 26px; height: 26px; }
+
+.folder {
+  position: relative; height: 52px; margin: 0 8px 7px 0; padding-left: 11px; border-radius: 26px;
+  background: var(--item); border: 1px solid var(--glass-border-soft); display: flex; align-items: center; cursor: pointer;
+  transition: background-color .4s, border-color .6s, box-shadow .2s, transform .18s var(--ease);
+}
+.folder:hover { background: var(--hover); transition: background-color .15s, box-shadow .2s; }
+.folder .av { width: 31px; height: 31px; border-radius: 11px; background: rgba(255, 255, 255, .12); display: grid; place-items: center; flex: none; overflow: hidden; }
+.folder .av svg { width: 16px; height: 14px; fill: none; stroke: #c9c9c9; stroke-width: 1.6; stroke-linejoin: round; }
+.folder .av img { width: 100%; height: 100%; object-fit: cover; }
+.folder .av.colored svg { stroke: rgba(0, 0, 0, .55); }
+.folder .meta { flex: 1; min-width: 0; margin-left: 11px; padding-right: 30px; }
+.folder .t, .folder .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.folder .t { font-weight: 700; font-size: 11px; line-height: 13px; letter-spacing: .2px; }
+.folder .a { font-size: 8.5px; line-height: 10px; margin-top: 2px; letter-spacing: .2px; color: #8d8d8d; }
+.folder .chev { position: absolute; right: 20px; top: 50%; margin-top: -5px; width: 10px; height: 10px; transition: transform .25s; }
+.folder .chev svg { width: 100%; height: 100%; fill: none; stroke: #8d8d8d; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.folder.open .chev { transform: rotate(90deg); }
+.folder .dot { display: none; position: absolute; right: 18px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
+.folder.haschild-current .dot { display: block; }
+.folder.dragging { z-index: 5; background: rgba(255, 255, 255, .17); box-shadow: 0 8px 20px rgba(0, 0, 0, .55); cursor: grabbing; transition: none; }
+.folder.drop-target { box-shadow: inset 0 0 0 2px var(--accent); background: var(--hover); border-color: var(--accent); }
+
+/* ---------- منوی راست‌کلیک (شیشه‌ای) ---------- */
+.menu {
+  position: absolute; z-index: 50; min-width: 150px; padding: 5px; border-radius: 16px;
+  background: var(--menu); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid var(--glass-border-soft);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 10px 28px rgba(0, 0, 0, .6); direction: rtl;
+}
+.menu[hidden] { display: none; }
+.menu button {
+  display: block; width: 100%; padding: 8px 14px; border: 0; border-radius: 11px; background: none;
+  font-family: var(--fa); font-size: 13px; text-align: right; cursor: pointer; color: #fff;
+}
+.menu button[hidden] { display: none; }
+.menu button:hover { background: var(--hover); }
+.menu .danger:hover { background: rgba(232, 24, 12, .22); color: #ff6a60; }
+
+/* ---------- پاپ‌آپ انتخاب رنگ پوشه ---------- */
+#colorPicker {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 10px;
+}
+#colorPicker[hidden] { display: none; }
+.swatch {
+  width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
+  transition: transform .12s, border-color .12s;
+}
+.swatch:hover { transform: scale(1.12); }
+.swatch.sel { border-color: #fff; }
+
+/* ورودی تغییر نام پوشه (داخل خود ردیف) */
+.rename-input {
+  width: 100%; border: 0; outline: none; background: none; color: #fff;
+  font-family: var(--latin); font-weight: 700; font-size: 11px; letter-spacing: .2px; text-transform: uppercase;
+  border-bottom: 1px solid var(--accent); padding: 0 0 1px;
+}
