@@ -18,10 +18,10 @@
   --glass-border-soft: rgba(255, 255, 255, .10);
   --glass-highlight: rgba(255, 255, 255, .24);
   /* اندازه کپسول بسته (باید با main.js یکی باشد) */
-  --cap-w: 164px;
-  --cap-h: 33px;
+  --cap-w: 189px;
+  --cap-h: 38px;
   /* حاشیه نامرئی دور کارت برای محو نرم سایه (باید با MARGIN در main.js یکی باشد) */
-  --margin: 48px;
+  --margin: 55px;
   --latin: "UserLatin", "Playfair Display", "Libre Caslon Text", Georgia, "Times New Roman", serif;
   --fa: "UserPersian", "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -41,18 +41,20 @@ button { font: inherit; color: inherit; }
   position: absolute; left: 50%; top: var(--margin); transform: translateX(-50%);
   isolation: isolate; /* لایه هنری پشت محتوا (artBg) را فقط داخل همین کارت نگه می‌دارد */
   background: var(--bg);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid var(--glass-border);
-  /* سایه نرم — فضای --margin دور پنجره همین حالا در main.js برایش در نظر گرفته شده، پس دیگر بریده نمی‌شود */
-  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px rgba(255, 255, 255, .03), 0 10px 32px rgba(0, 0, 0, .4);
+  backdrop-filter: blur(25px) saturate(150%);
+  -webkit-backdrop-filter: blur(25px) saturate(150%);
+  /* لبه شیشه با box-shadow داخلی کشیده می‌شود، نه با border واقعی — یک border واقعی فضای داخلی
+     کارت را کمی می‌خورد (با box-sizing:border-box) و باعث می‌شد کاور داخل کپسول کمی پایین‌تر از
+     وسط بیفتد؛ این‌طور، فضای داخلی کارت دقیقاً همان اندازه‌ای می‌ماند که بچه‌هایش برایش حساب شده‌اند */
+  box-shadow: inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px var(--glass-border), 0 12px 37px rgba(0, 0, 0, .4);
+  /* سایه بیرونی نرم — فضای --margin دور پنجره همین حالا در main.js برایش در نظر گرفته شده، پس دیگر بریده نمی‌شود */
   overflow: clip;
   transition: width .5s var(--ease), height .5s var(--ease), border-radius .5s var(--ease),
               background-color .7s, border-color .7s, box-shadow .7s;
 }
 #card.s-capsule { width: var(--cap-w); height: var(--cap-h); border-radius: calc(var(--cap-h) / 2); cursor: pointer; }
-#card.s-drop    { width: 382px; height: 370px; border-radius: 57px; }
-#card.s-full    { width: 382px; height: 576px; border-radius: 57px; }
+#card.s-drop    { width: 439px; height: 425px; border-radius: 66px; }
+#card.s-full    { width: 439px; height: 710px; border-radius: 66px; }
 
 /* ---------- حالت دایره‌ای (بی‌کاری) — وقتی چند ثانیه با موس سراغش نرویم ---------- */
 #card.s-capsule.orb {
@@ -66,7 +68,7 @@ button { font: inherit; color: inherit; }
   position: absolute; inset: 0; z-index: -2;
   width: 100%; height: 100%; object-fit: cover;
   transform: scale(1.35);
-  filter: blur(46px) saturate(165%) brightness(.7);
+  filter: blur(53px) saturate(165%) brightness(.7);
   opacity: 0;
   transition: opacity .7s ease;
 }
@@ -79,35 +81,39 @@ button { font: inherit; color: inherit; }
               height .5s var(--ease), border-radius .5s var(--ease);
 }
 #cover img { width: 100%; height: 100%; object-fit: cover; }
-.s-capsule #cover { left: 6px; top: 6px; width: 21px; height: 21px; border-radius: 11px; }
-.s-drop #cover, .s-full #cover { left: 45px; top: 44px; width: 108px; height: 108px; border-radius: 27px; }
-#card.s-capsule.orb #cover { left: 4px; top: 4px; width: 25px; height: 25px; border-radius: 50%; }
+.s-capsule #cover { left: 7px; top: 7px; width: 24px; height: 24px; border-radius: 13px; }
+.s-drop #cover, .s-full #cover { left: 52px; top: 51px; width: 124px; height: 124px; border-radius: 31px; }
+#card.s-capsule.orb #cover { left: 5px; top: 5px; width: 28px; height: 28px; border-radius: 50%; }
 
-/* هاله ویژوالایزر دور دایره، مثل ویس تلگرام — در حالت عادی کپسول نامرئی است */
+/* هاله حلقه‌ای دور دایره بی‌کاری — مثل ریپل‌های دور دکمه ضبط صدا، با ریتم موزیک بزرگ و کوچک می‌شود */
 #halo {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: absolute; inset: 0;
   opacity: 0; pointer-events: none; transition: opacity .4s;
 }
-#halo i {
-  position: absolute; width: 2.5px; height: 5px; border-radius: 1.5px; background: var(--accent);
-  left: 50%; top: 50%; margin: -2.5px 0 0 -1.25px; transition: background-color .6s;
+#halo .ring {
+  /* با top/left/transform وسط‌چین می‌شود، نه با flex والد — چون یک فرزند absolute بدون
+     top/left صریح، وسط‌چین‌شدنش توسط flex در مرورگرها/نسخه‌های مختلف یکسان تضمین نیست */
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: transparent; border: 3px solid var(--accent);
+  box-shadow: 0 0 7px 0 var(--accent);
+  transition: width .22s ease, height .22s ease, opacity .22s ease, border-color .6s, box-shadow .6s;
 }
 
 /* ---------- ویژوالایزر ---------- */
 #viz {
-  position: absolute; right: 14px; top: 0; height: var(--cap-h);
-  display: flex; align-items: center; gap: 4px;
+  position: absolute; right: 16px; top: 0; height: var(--cap-h);
+  display: flex; align-items: center; gap: 5px;
   transition: opacity .25s;
 }
 #viz span {
-  width: 2px; height: 5px; border-radius: 1px; background: var(--accent);
+  width: 2px; height: 6px; border-radius: 1px; background: var(--accent);
   transition: height .35s var(--ease), background-color .6s;
 }
-#viz span:nth-child(1) { height: 5px; }
-#viz span:nth-child(2) { height: 9px; }
-#viz span:nth-child(3) { height: 7px; }
-#viz span:nth-child(4) { height: 8px; }
-#viz span:nth-child(5) { height: 4px; }
+#viz span:nth-child(1) { height: 6px; }
+#viz span:nth-child(2) { height: 10px; }
+#viz span:nth-child(3) { height: 8px; }
+#viz span:nth-child(4) { height: 9px; }
+#viz span:nth-child(5) { height: 5px; }
 #viz.live span { transition: background-color .6s; }
 .s-drop #viz, .s-full #viz { opacity: 0; pointer-events: none; }
 
@@ -116,17 +122,17 @@ button { font: inherit; color: inherit; }
 .s-capsule #info { opacity: 0; pointer-events: none; transition-delay: 0s; }
 .s-drop #info, .s-full #info { opacity: 1; transition-delay: .15s; }
 
-.mq { position: absolute; left: 181px; width: 157px; overflow: hidden; white-space: nowrap; text-transform: uppercase; }
+.mq { position: absolute; left: 208px; width: 181px; overflow: hidden; white-space: nowrap; text-transform: uppercase; }
 .mq > span { display: inline-block; }
 .mq.run > span { animation: mq var(--dur, 8s) ease-in-out infinite alternate; }
 @keyframes mq { 0%, 14% { transform: translateX(0); } 86%, 100% { transform: translateX(var(--shift)); } }
 
-#title  { top: 57px; font-size: 15.5px; line-height: 22px; font-weight: 700; letter-spacing: .2px; }
-#artist { top: 78px; font-size: 12px;   line-height: 16px; font-weight: 400; letter-spacing: .2px; }
+#title  { top: 66px; font-size: 18px; line-height: 25px; font-weight: 700; letter-spacing: .2px; }
+#artist { top: 90px; font-size: 14px;   line-height: 18px; font-weight: 400; letter-spacing: .2px; }
 
 #controls {
-  position: absolute; left: 181px; top: 94px; width: 157px; height: 30px;
-  display: flex; justify-content: center; align-items: center; gap: 7px;
+  position: absolute; left: 208px; top: 108px; width: 181px; height: 34px;
+  display: flex; justify-content: center; align-items: center; gap: 8px;
 }
 #controls button {
   position: relative; padding: 0; border: 0; background: none;
@@ -134,138 +140,139 @@ button { font: inherit; color: inherit; }
 }
 #controls button:hover { transform: scale(1.14); }
 #controls button:active { transform: scale(.94); }
-#btnPrev, #btnNext { width: 24px; height: 24px; }
-#btnPlay { width: 30px; height: 30px; }
-#btnShuffle, #btnRepeat { width: 20px; height: 20px; }
-#controls svg { width: 13px; height: 11px; fill: #fff; overflow: visible; }
-#btnPlay svg { width: 11px; height: 11px; }
+#btnPrev, #btnNext { width: 28px; height: 28px; }
+#btnPlay { width: 34px; height: 34px; }
+#btnShuffle, #btnRepeat { width: 23px; height: 23px; }
+#controls svg { width: 15px; height: 13px; fill: #fff; overflow: visible; }
+#btnPlay svg { width: 13px; height: 13px; }
 #btnPlay .i-pause { display: none; }
 #card.playing #btnPlay .i-play { display: none; }
 #card.playing #btnPlay .i-pause { display: block; }
-#btnShuffle svg, #btnRepeat svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .42; transition: opacity .2s, stroke .2s; }
+#btnShuffle svg, #btnRepeat svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: .42; transition: opacity .2s, stroke .2s; }
 #btnShuffle.active svg, #btnRepeat.active svg { opacity: 1; stroke: var(--accent); }
 #btnRepeat .badge {
-  position: absolute; right: -3px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%;
-  background: var(--accent); color: #1a1a1a; font-size: 7.5px; font-weight: 700; line-height: 11px; text-align: center;
+  position: absolute; right: -3px; bottom: -2px; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--accent); color: #1a1a1a; font-size: 9px; font-weight: 700; line-height: 13px; text-align: center;
   display: none; font-family: var(--latin);
 }
 #btnRepeat.one .badge { display: block; }
 
-#seek { position: absolute; left: 181px; top: 122px; width: 157px; height: 16px; cursor: pointer; }
-#seek .track { position: absolute; left: 0; right: 0; top: 9px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .32); }
-#seek .fill  { position: absolute; left: 0; top: 9px; height: 2px; width: 0; border-radius: 2px; background: var(--accent); transition: background-color .6s; }
-#seek .dot   { position: absolute; left: 0; top: 6px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); transition: background-color .6s; }
+#seek { position: absolute; left: 208px; top: 140px; width: 181px; height: 18px; cursor: pointer; }
+#seek .track { position: absolute; left: 0; right: 0; top: 10px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, .32); }
+#seek .fill  { position: absolute; left: 0; top: 10px; height: 2px; width: 0; border-radius: 2px; background: var(--accent); transition: background-color .6s; }
+#seek .dot   { position: absolute; left: 0; top: 7px; width: 9px; height: 9px; margin-left: -5px; border-radius: 50%; background: var(--accent); transition: background-color .6s; }
 
 #times {
-  position: absolute; left: 181px; top: 139px; width: 157px; height: 12px;
+  position: absolute; left: 208px; top: 160px; width: 181px; height: 14px;
   display: flex; justify-content: space-between;
-  font-size: 9px; letter-spacing: .3px; color: #8d8d8d; font-variant-numeric: tabular-nums;
+  font-size: 10px; letter-spacing: .3px; color: #8d8d8d; font-variant-numeric: tabular-nums;
 }
 
 /* ---------- حالت ۲: جعبه رها کردن (شیشه‌ای) ---------- */
 #dropzone {
-  position: absolute; left: 45px; top: 194px; width: 292px; height: 131px; border-radius: 38px;
-  background: var(--panel); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+  position: absolute; left: 52px; top: 223px; width: 336px; height: 151px; border-radius: 44px;
+  background: var(--panel); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--glass-border-soft); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
   display: grid; place-items: center;
   opacity: 0; pointer-events: none; transition: opacity .3s, background-color .6s, border-color .2s, box-shadow .2s;
 }
-#dropText { font-family: var(--fa); font-size: 17px; color: #c9c9c9; direction: rtl; text-align: center; padding: 0 18px; line-height: 1.7; transition: color .2s; }
+#dropText { font-family: var(--fa); font-size: 20px; color: #c9c9c9; direction: rtl; text-align: center; padding: 0 21px; line-height: 1.7; transition: color .2s; }
 .s-drop #dropzone { opacity: 1; transition-delay: .2s, 0s, 0s, 0s; }
 #card.dragging #dropzone { background: var(--hover); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 #card.dragging #dropText { color: #fff; }
 
 /* ---------- حالت ۳: پلی‌لیست (شیشه‌ای) ---------- */
 #panel {
-  position: absolute; left: 45px; top: 194px; width: 293px; height: 337px; border-radius: 32px;
-  background: var(--panel); backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%);
+  position: absolute; left: 52px; top: 223px; width: 337px; height: 388px; border-radius: 37px;
+  background: var(--panel); backdrop-filter: blur(21px) saturate(150%); -webkit-backdrop-filter: blur(21px) saturate(150%);
   border: 1px solid var(--glass-border-soft); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
   overflow: hidden;
   opacity: 0; pointer-events: none; transition: opacity .3s, background-color .6s, border-color .6s;
 }
 .s-full #panel { opacity: 1; pointer-events: auto; transition-delay: .2s; }
 
-#panelHead { position: absolute; left: 21px; right: 17px; top: 12px; height: 60px; }
+#panelHead { position: absolute; left: 24px; right: 20px; top: 14px; height: 69px; }
 
 #tabs {
   display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
-  padding: 1px 0 7px; direction: rtl;
+  padding: 1px 3px 8px; margin: 0 -3px; direction: rtl; cursor: grab; touch-action: pan-x;
+  -webkit-user-select: none; user-select: none;
 }
 #tabs::-webkit-scrollbar { display: none; }
 #tabs button {
-  flex: none; padding: 5px 12px; border-radius: 12px; border: 1px solid var(--glass-border-soft);
-  background: var(--item); color: #c9c9c9; font-family: var(--fa); font-size: 10.5px;
+  flex: none; padding: 6px 10px; border-radius: 14px; border: 1px solid var(--glass-border-soft);
+  background: var(--item); color: #c9c9c9; font-family: var(--fa); font-size: 12px;
   white-space: nowrap; cursor: pointer; transition: background-color .2s, color .2s, border-color .2s;
 }
 #tabs button.active { background: var(--accent); color: #1a1a1a; font-weight: 700; border-color: transparent; }
 
 #panelHeadRow2 {
   display: flex; align-items: center; justify-content: space-between;
-  font-size: 10px; color: #8d8d8d; letter-spacing: .3px; text-transform: uppercase;
+  font-size: 12px; color: #8d8d8d; letter-spacing: .3px; text-transform: uppercase;
 }
 #btnNewFolder {
-  width: 22px; height: 22px; margin: -2px -2px 0 0; padding: 0; border: 0; background: none; border-radius: 50%;
+  width: 25px; height: 25px; margin: -2px -2px 0 0; padding: 0; border: 0; background: none; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer; transition: background-color .15s, transform .15s;
 }
 #btnNewFolder:hover { background: var(--hover); transform: scale(1.08); }
-#btnNewFolder svg { width: 13px; height: 13px; fill: none; stroke: #c9c9c9; stroke-width: 1.8; stroke-linecap: round; }
+#btnNewFolder svg { width: 15px; height: 15px; fill: none; stroke: #c9c9c9; stroke-width: 1.8; stroke-linecap: round; }
 
-#list { position: absolute; left: 13px; right: 9px; top: 80px; bottom: 15px; overflow-y: auto; overflow-x: hidden; }
-#list::-webkit-scrollbar { width: 8px; }
-#list::-webkit-scrollbar-track { background: linear-gradient(to right, transparent 2px, var(--track) 2px, var(--track) 6px, transparent 6px); }
-#list::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; min-height: 18px; }
+#list { position: absolute; left: 15px; right: 10px; top: 92px; bottom: 17px; overflow-y: auto; overflow-x: hidden; }
+#list::-webkit-scrollbar { width: 9px; }
+#list::-webkit-scrollbar-track { background: linear-gradient(to right, transparent 2px, var(--track) 2px, var(--track) 7px, transparent 7px); }
+#list::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 5px; min-height: 21px; }
 
 .item {
-  position: relative; height: 52px; margin: 0 8px 7px 0; padding-left: 11px; border-radius: 26px;
+  position: relative; height: 60px; margin: 0 9px 8px 0; padding-left: 13px; border-radius: 30px;
   background: var(--item); border: 1px solid var(--glass-border-soft); display: flex; align-items: center; cursor: pointer;
   transition: background-color .4s, border-color .6s, transform .18s var(--ease);
 }
 .item:hover { background: var(--hover); transition: background-color .15s, transform .18s var(--ease); }
-.item .av { width: 31px; height: 31px; border-radius: 50%; overflow: hidden; flex: none; background: rgba(255, 255, 255, .12); }
+.item .av { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; background: rgba(255, 255, 255, .12); }
 .item .av img { width: 100%; height: 100%; object-fit: cover; }
-.item .meta { flex: 1; min-width: 0; margin-left: 11px; padding-right: 26px; }
+.item .meta { flex: 1; min-width: 0; margin-left: 13px; padding-right: 30px; }
 .item .t, .item .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
-.item .t { font-weight: 700; font-size: 11px; line-height: 13px; letter-spacing: .2px; }
-.item .a { font-size: 8.5px; line-height: 10px; margin-top: 2px; letter-spacing: .2px; }
-.item .dot { display: none; position: absolute; right: 18px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
+.item .t { font-weight: 700; font-size: 13px; line-height: 15px; letter-spacing: .2px; }
+.item .a { font-size: 10px; line-height: 12px; margin-top: 2px; letter-spacing: .2px; }
+.item .dot { display: none; position: absolute; right: 21px; top: 50%; width: 7px; height: 7px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
 .item.current .dot { display: block; }
-.item.dragging { z-index: 5; transition: background .15s; background: rgba(255, 255, 255, .17); box-shadow: 0 8px 20px rgba(0, 0, 0, .55); cursor: grabbing; }
-.item.nested { margin-right: 20px; width: calc(100% - 20px); }
-.item.nested .av { width: 26px; height: 26px; }
+.item.dragging { z-index: 5; transition: background .15s; background: rgba(255, 255, 255, .17); box-shadow: 0 9px 23px rgba(0, 0, 0, .55); cursor: grabbing; }
+.item.nested { margin-right: 23px; width: calc(100% - 23px); }
+.item.nested .av { width: 30px; height: 30px; }
 
 .folder {
-  position: relative; height: 52px; margin: 0 8px 7px 0; padding-left: 11px; border-radius: 26px;
+  position: relative; height: 60px; margin: 0 9px 8px 0; padding-left: 13px; border-radius: 30px;
   background: var(--item); border: 1px solid var(--glass-border-soft); display: flex; align-items: center; cursor: pointer;
   transition: background-color .4s, border-color .6s, box-shadow .2s, transform .18s var(--ease);
 }
 .folder:hover { background: var(--hover); transition: background-color .15s, box-shadow .2s; }
-.folder .av { width: 31px; height: 31px; border-radius: 11px; background: rgba(255, 255, 255, .12); display: grid; place-items: center; flex: none; overflow: hidden; }
-.folder .av svg { width: 16px; height: 14px; fill: none; stroke: #c9c9c9; stroke-width: 1.6; stroke-linejoin: round; }
+.folder .av { width: 36px; height: 36px; border-radius: 13px; background: rgba(255, 255, 255, .12); display: grid; place-items: center; flex: none; overflow: hidden; }
+.folder .av svg { width: 18px; height: 16px; fill: none; stroke: #c9c9c9; stroke-width: 1.6; stroke-linejoin: round; }
 .folder .av img { width: 100%; height: 100%; object-fit: cover; }
 .folder .av.colored svg { stroke: rgba(0, 0, 0, .55); }
-.folder .meta { flex: 1; min-width: 0; margin-left: 11px; padding-right: 30px; }
+.folder .meta { flex: 1; min-width: 0; margin-left: 13px; padding-right: 34px; }
 .folder .t, .folder .a { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
-.folder .t { font-weight: 700; font-size: 11px; line-height: 13px; letter-spacing: .2px; }
-.folder .a { font-size: 8.5px; line-height: 10px; margin-top: 2px; letter-spacing: .2px; color: #8d8d8d; }
-.folder .chev { position: absolute; right: 20px; top: 50%; margin-top: -5px; width: 10px; height: 10px; transition: transform .25s; }
+.folder .t { font-weight: 700; font-size: 13px; line-height: 15px; letter-spacing: .2px; }
+.folder .a { font-size: 10px; line-height: 12px; margin-top: 2px; letter-spacing: .2px; color: #8d8d8d; }
+.folder .chev { position: absolute; right: 23px; top: 50%; margin-top: -6px; width: 12px; height: 12px; transition: transform .25s; }
 .folder .chev svg { width: 100%; height: 100%; fill: none; stroke: #8d8d8d; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .folder.open .chev { transform: rotate(90deg); }
-.folder .dot { display: none; position: absolute; right: 18px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
+.folder .dot { display: none; position: absolute; right: 21px; top: 50%; width: 7px; height: 7px; margin-top: -3px; border-radius: 50%; background: var(--accent); }
 .folder.haschild-current .dot { display: block; }
-.folder.dragging { z-index: 5; background: rgba(255, 255, 255, .17); box-shadow: 0 8px 20px rgba(0, 0, 0, .55); cursor: grabbing; transition: none; }
+.folder.dragging { z-index: 5; background: rgba(255, 255, 255, .17); box-shadow: 0 9px 23px rgba(0, 0, 0, .55); cursor: grabbing; transition: none; }
 .folder.drop-target { box-shadow: inset 0 0 0 2px var(--accent); background: var(--hover); border-color: var(--accent); }
 
 /* ---------- منوی راست‌کلیک (شیشه‌ای) ---------- */
 .menu {
-  position: absolute; z-index: 50; min-width: 150px; padding: 5px; border-radius: 16px;
-  background: var(--menu); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%);
+  position: absolute; z-index: 50; min-width: 172px; padding: 6px; border-radius: 18px;
+  background: var(--menu); backdrop-filter: blur(23px) saturate(150%); -webkit-backdrop-filter: blur(23px) saturate(150%);
   border: 1px solid var(--glass-border-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 10px 28px rgba(0, 0, 0, .6); direction: rtl;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 32px rgba(0, 0, 0, .6); direction: rtl;
 }
 .menu[hidden] { display: none; }
 .menu button {
-  display: block; width: 100%; padding: 8px 14px; border: 0; border-radius: 11px; background: none;
-  font-family: var(--fa); font-size: 13px; text-align: right; cursor: pointer; color: #fff;
+  display: block; width: 100%; padding: 9px 16px; border: 0; border-radius: 13px; background: none;
+  font-family: var(--fa); font-size: 15px; text-align: right; cursor: pointer; color: #fff;
 }
 .menu button[hidden] { display: none; }
 .menu button:hover { background: var(--hover); }
@@ -273,11 +280,11 @@ button { font: inherit; color: inherit; }
 
 /* ---------- پاپ‌آپ انتخاب رنگ پوشه ---------- */
 #colorPicker {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; padding: 10px;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 12px;
 }
 #colorPicker[hidden] { display: none; }
 .swatch {
-  width: 22px; height: 22px; border-radius: 50%; cursor: pointer;
+  width: 25px; height: 25px; border-radius: 50%; cursor: pointer;
   border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .25);
   transition: transform .12s, border-color .12s;
 }
@@ -287,6 +294,92 @@ button { font: inherit; color: inherit; }
 /* ورودی تغییر نام پوشه (داخل خود ردیف) */
 .rename-input {
   width: 100%; border: 0; outline: none; background: none; color: #fff;
-  font-family: var(--latin); font-weight: 700; font-size: 11px; letter-spacing: .2px; text-transform: uppercase;
+  font-family: var(--latin); font-weight: 700; font-size: 13px; letter-spacing: .2px; text-transform: uppercase;
   border-bottom: 1px solid var(--accent); padding: 0 0 1px;
 }
+
+/* ---------- نوار جستجو + دکمه تنظیمات (زیر پلی‌لیست) ---------- */
+#footer {
+  position: absolute; left: 52px; right: 50px; top: 625px; height: 60px;
+  display: flex; gap: 11px;
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.s-full #footer { opacity: 1; pointer-events: auto; transition-delay: .2s; }
+#searchBar {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 0 18px;
+  background: var(--item); border: 1px solid var(--glass-border-soft); border-radius: 30px;
+}
+#searchBar svg { width: 17px; height: 17px; fill: none; stroke: #9a9a9a; stroke-width: 1.8; stroke-linecap: round; flex: none; }
+#searchInput {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: #fff;
+  font-family: var(--fa); font-size: 13px; direction: rtl;
+}
+#searchInput::placeholder { color: #8d8d8d; }
+#btnSettings {
+  width: 60px; height: 60px; flex: none; border-radius: 50%; padding: 0;
+  background: var(--item); border: 1px solid var(--glass-border-soft); cursor: pointer;
+  display: grid; place-items: center; transition: background-color .15s, transform .15s;
+}
+#btnSettings:hover { background: var(--hover); transform: scale(1.06) rotate(25deg); }
+#btnSettings svg { width: 21px; height: 21px; fill: none; stroke: #c9c9c9; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- صفحه تنظیمات (همان جای پلی‌لیست+نوار جستجو را می‌گیرد) ---------- */
+#settingsPanel {
+  position: absolute; left: 52px; top: 223px; width: 337px; height: 462px; border-radius: 37px;
+  background: var(--panel); backdrop-filter: blur(21px) saturate(150%); -webkit-backdrop-filter: blur(21px) saturate(150%);
+  border: 1px solid var(--glass-border-soft); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+  padding: 20px 22px; overflow-y: auto;
+  opacity: 0; pointer-events: none; transition: opacity .25s, background-color .6s, border-color .6s;
+}
+#card.settings-open #settingsPanel { opacity: 1; pointer-events: auto; }
+#card.settings-open #panel, #card.settings-open #footer { opacity: 0; pointer-events: none; }
+
+#settingsPanel::-webkit-scrollbar { width: 9px; }
+#settingsPanel::-webkit-scrollbar-track { background: linear-gradient(to right, transparent 2px, var(--track) 2px, var(--track) 7px, transparent 7px); }
+#settingsPanel::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 5px; min-height: 21px; }
+
+#settingsHead {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 14px; margin-bottom: 6px; border-bottom: 1px solid var(--glass-border-soft);
+}
+#settingsHead span { font-family: var(--fa); font-size: 15px; font-weight: 700; color: #fff; }
+#btnCloseSettings {
+  border: 0; background: none; color: var(--accent); font-family: var(--fa); font-size: 13px;
+  font-weight: 700; cursor: pointer; padding: 4px 2px; transition: opacity .15s;
+}
+#btnCloseSettings:hover { opacity: .75; }
+
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding: 15px 2px; border-bottom: 1px solid var(--glass-border-soft); cursor: pointer;
+}
+.setting-text { flex: 1; min-width: 0; }
+.setting-title { font-family: var(--fa); font-size: 14px; font-weight: 600; color: #fff; }
+.setting-sub { font-family: var(--fa); font-size: 11px; color: #9a9a9a; margin-top: 4px; line-height: 1.6; }
+
+.mini-btn {
+  flex: none; padding: 9px 16px; border-radius: 16px; border: 1px solid var(--glass-border-soft);
+  background: var(--item); color: #fff; font-family: var(--fa); font-size: 12px; cursor: pointer;
+  transition: background-color .15s; white-space: nowrap;
+}
+.mini-btn:hover { background: var(--hover); }
+
+.toggle { position: relative; width: 50px; height: 28px; flex: none; }
+.toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.toggle .track { position: absolute; inset: 0; background: rgba(255, 255, 255, .2); border-radius: 14px; transition: background-color .2s; }
+.toggle .thumb {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  transition: transform .2s; box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+.toggle input:checked + .track { background: var(--accent); }
+.toggle input:checked + .track .thumb { transform: translateX(22px); }
+
+#btnResetPos {
+  width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 18px;
+  background: var(--item); border: 1px solid var(--glass-border-soft); color: #fff;
+  font-family: var(--fa); font-size: 13px; cursor: pointer; transition: background-color .15s;
+}
+#btnResetPos:hover { background: var(--hover); }
+
+/* ---------- کپسول قابل‌جابجایی (تنظیمات → جابجایی آزاد) ---------- */
+#card.s-capsule.draggable { cursor: move; }

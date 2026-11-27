@@ -33,7 +33,9 @@ const state = {
   tab: 'all',            // تب فعلی پلی‌لیست: all | tracks | artists | playlists
   dragging: false,
   shuffle: false,
-  repeat: 'off'          // off | all | one
+  repeat: 'off',         // off | all | one
+  idleOrbEnabled: true,
+  searchQuery: ''
 };
 let folderSeq = 0;
 const artistOpen = new Set(); // کدام گروه‌های «خواننده‌ها» باز هستند (موقتی، فقط در همین اجرا)
@@ -294,6 +296,18 @@ function renderList() {
   const frag = document.createDocumentFragment();
   let total = 0;
 
+  const q = (state.searchQuery || '').trim().toLowerCase();
+  if (q) {
+    // هنگام جستجو، فهرست تخت همه موزیک‌های مطابق را نشان می‌دهد، صرف‌نظر از تب و فولدربندی
+    const matches = playQueue().filter((t) =>
+      (t.title || '').toLowerCase().includes(q) || (t.artist || '').toLowerCase().includes(q));
+    for (const t of matches) frag.appendChild(buildTrackRow(t, null));
+    list.replaceChildren(frag);
+    list.scrollTop = 0;
+    plCount.textContent = matches.length ? matches.length + ' نتیجه' : 'چیزی پیدا نشد';
+    return;
+  }
+
   if (state.tab === 'tracks') {
     const all = playQueue();
     for (const t of all) frag.appendChild(buildTrackRow(t, null));
@@ -341,7 +355,31 @@ function setTab(tab) {
   for (const b of $('#tabs').children) b.classList.toggle('active', b.dataset.tab === tab);
   renderList();
 }
-$('#tabs').addEventListener('click', (e) => {
+
+/* --------------- اسکرول افقی نوار دسته‌بندی‌ها (چرخ موس یا کشیدن) --------------- */
+const tabsEl = $('#tabs');
+let tabDrag = null, suppressTabClick = false;
+tabsEl.addEventListener('wheel', (e) => {
+  if (tabsEl.scrollWidth <= tabsEl.clientWidth) return;
+  tabsEl.scrollLeft += (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX);
+  e.preventDefault();
+}, { passive: false });
+tabsEl.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  tabDrag = { x: e.clientX, scroll: tabsEl.scrollLeft, moved: false };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!tabDrag) return;
+  const dx = e.clientX - tabDrag.x;
+  if (Math.abs(dx) > 3) tabDrag.moved = true;
+  tabsEl.scrollLeft = tabDrag.scroll - dx;
+});
+window.addEventListener('pointerup', () => {
+  if (tabDrag && tabDrag.moved) { suppressTabClick = true; setTimeout(() => { suppressTabClick = false; }, 0); }
+  tabDrag = null;
+});
+tabsEl.addEventListener('click', (e) => {
+  if (suppressTabClick) return;
   const b = e.target.closest('button');
   if (b) setTab(b.dataset.tab);
 });
@@ -518,7 +556,7 @@ seek.addEventListener('pointercancel', () => { seeking = false; });
 const BANDS = [[1, 4], [4, 12], [12, 40], [40, 110], [110, 250]];
 const GAIN = [1.0, 1.1, 1.35, 1.8, 2.6];
 const ORDER_BAR = [1, 0, 2, 4, 3];
-const hs = [5, 9, 7, 8, 4];
+const hs = [6, 10, 8, 9, 5];
 
 function updateViz() {
   if (!analyser) return;
@@ -542,35 +580,43 @@ function resetViz() {
   bars.forEach((b) => b.style.removeProperty('height'));
 }
 
-/* --------- هاله دور دایره (حالت بی‌کاری)، شبیه ویژوالایزر ویس تلگرام --------- */
-const HALO_COUNT = 12;
-const HALO_BASE = 17, HALO_RANGE = 7;
-let haloEls = [];
+/* --------- هاله حلقه‌ای دور دایره (حالت بی‌کاری)، مثل ریپل دور دکمه ضبط صدا --------- */
+const RING_COUNT = 3;
+const RING_BASE = [8, 18, 30];    // فاصله پایه هر حلقه از لبه دایره (پیکسل)
+const RING_RANGE = [12, 22, 34];  // بیشترین بازشدگی اضافه هنگام صدای بلند
+const RING_OPACITY = [.75, .45, .22];
+let haloRings = []; // haloRings[0] کوچک‌ترین/پررنگ‌ترین است؛ در DOM برعکس (حلقه بزرگ پشت، کوچک جلو) چیده می‌شود
 function buildHalo() {
   const frag = document.createDocumentFragment();
-  for (let i = 0; i < HALO_COUNT; i++) frag.appendChild(document.createElement('i'));
+  for (let i = RING_COUNT - 1; i >= 0; i--) {
+    const el = document.createElement('span');
+    el.className = 'ring'; el.dataset.i = i;
+    frag.appendChild(el);
+  }
   halo.replaceChildren(frag);
-  haloEls = [...halo.children];
+  haloRings = [0, 1, 2].map((i) => halo.querySelector(`[data-i="${i}"]`));
   resetHalo();
 }
 function resetHalo() {
-  haloEls.forEach((elm, i) => {
-    const deg = (360 / HALO_COUNT) * i;
-    elm.style.transform = `rotate(${deg}deg) translateY(-${HALO_BASE}px)`;
-    elm.style.opacity = '.35';
+  const base = card.clientHeight || 38;
+  haloRings.forEach((el, i) => {
+    const size = base + RING_BASE[i];
+    el.style.width = size + 'px'; el.style.height = size + 'px';
+    el.style.opacity = RING_OPACITY[i];
   });
 }
 function updateHalo() {
   if (!analyser) return;
   analyser.getByteFrequencyData(freq);
-  for (let i = 0; i < HALO_COUNT; i++) {
-    const idx = 2 + Math.floor((i / HALO_COUNT) * 80);
-    const v = (freq[idx] || 0) / 255;
-    const dist = HALO_BASE + v * HALO_RANGE;
-    const deg = (360 / HALO_COUNT) * i;
-    haloEls[i].style.transform = `rotate(${deg}deg) translateY(-${dist.toFixed(1)}px)`;
-    haloEls[i].style.opacity = (0.35 + v * 0.65).toFixed(2);
-  }
+  let sum = 0;
+  for (let i = 2; i < 42; i++) sum += freq[i];
+  const v = Math.min(1, (sum / 40 / 255) * 1.6);
+  const base = card.clientHeight || 38;
+  haloRings.forEach((el, i) => {
+    const size = base + RING_BASE[i] + v * RING_RANGE[i];
+    el.style.width = size.toFixed(1) + 'px'; el.style.height = size.toFixed(1) + 'px';
+    el.style.opacity = (RING_OPACITY[i] + v * (1 - RING_OPACITY[i]) * 0.7).toFixed(2);
+  });
 }
 
 let raf = 0;
@@ -588,7 +634,7 @@ const IDLE_MS = 10000;
 let idleTimer = null;
 function armIdleTimer() {
   clearTimeout(idleTimer);
-  if (state.view !== 'capsule') return;
+  if (state.view !== 'capsule' || !state.idleOrbEnabled) return;
   idleTimer = setTimeout(() => { card.classList.add('orb'); resetHalo(); }, IDLE_MS);
 }
 function wakeFromIdle() {
@@ -686,6 +732,7 @@ function startRenameUI(folderId) {
     input.focus(); input.select();
     const commit = () => { renameFolder(folderId, input.value); };
     input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
       if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
       else if (e.key === 'Escape') { e.preventDefault(); renameFolder(folderId, old); }
     });
@@ -715,6 +762,16 @@ function downscaleImage(dataUrl, size) {
     img.src = dataUrl;
   });
 }
+// انتخاب چند فایل موزیک از روی دیسک و افزودن مستقیم به یک فولدر (بدون نیاز به درگ‌اند‌دراپ)
+async function addMusicToFolder(folderId) {
+  const res = await window.native.pickTracks();
+  if (!res.length) return;
+  const folder = state.library.find((e) => e.kind === 'folder' && String(e.id) === String(folderId));
+  if (!folder) return;
+  folder.tracks.push(...res);
+  rebuildOrder(); renderList(); save();
+}
+
 async function pickFolderImage(folderId) {
   const raw = await window.native.pickFolderImage();
   if (!raw) return;
@@ -768,6 +825,7 @@ document.addEventListener('dragenter', (e) => {
   e.preventDefault();
   if (++depth === 1) {
     state.dragging = true;
+    setClickThrough(false); // در حین درگ موزیک، کل پنجره باید هدف رهاسازی معتبر بماند
     viewBeforeDrag = state.view === 'drop' ? viewBeforeDrag : state.view;
     card.classList.add('dragging');
     setView('drop');
@@ -807,8 +865,50 @@ document.addEventListener('drop', async (e) => {
   window.native.focus();
 });
 
+/* ------------------ کلیک‌پذیری فقط روی خودِ کپسول/پلیر ------------------ */
+// دور کارت یک حاشیه نامرئی (برای سایه نرم) در پنجره هست؛ آن حاشیه نباید جلوی کلیک روی زیرش را بگیرد.
+// با هر حرکت موس بررسی می‌شود که آیا زیر نشانگر واقعاً چیزی از برنامه رسم شده یا فقط فضای خالی است.
+let clickThroughOn = null;
+function setClickThrough(ignore) {
+  if (clickThroughOn === ignore) return;
+  clickThroughOn = ignore;
+  window.native.setIgnoreMouseEvents(ignore);
+}
+document.addEventListener('mousemove', (e) => {
+  if (state.dragging) return; // حین درگ موزیک از اکسپلورر، کل پنجره باید هدف معتبر بماند
+  try {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const onUi = !!el && el !== document.documentElement && el !== document.body;
+    setClickThrough(!onUi);
+  } catch (_) {
+    setClickThrough(false); // در صورت هر خطایی، همیشه طرف «قابل‌کلیک» امن‌تر است
+  }
+});
+
+/* ------------------- جابجایی دستی کپسول با موس (تنظیمات → جابجایی آزاد) ------------------- */
+// عمداً با ردیابی ساده موس پیاده‌سازی شده، نه با ترفند native درگ پنجره، چون آن ترفند با خاموش/روشن
+// شدن خودکار کلیک‌پذیری پنجره (بخش بالا) تداخل داشت و کل کپسول را غیرقابل‌کلیک می‌کرد.
+let capsuleDrag = null, suppressCapsuleClick = false;
+card.addEventListener('mousedown', (e) => {
+  if (e.button !== 0 || !card.classList.contains('draggable') || state.view !== 'capsule') return;
+  capsuleDrag = { x: e.screenX, y: e.screenY, moved: false };
+});
+document.addEventListener('mousemove', (e) => {
+  if (!capsuleDrag) return;
+  const dx = e.screenX - capsuleDrag.x, dy = e.screenY - capsuleDrag.y;
+  if (!capsuleDrag.moved && Math.hypot(dx, dy) < 3) return;
+  capsuleDrag.moved = true;
+  window.native.moveWindowBy(dx, dy);
+  capsuleDrag.x = e.screenX; capsuleDrag.y = e.screenY;
+});
+document.addEventListener('mouseup', () => {
+  if (capsuleDrag && capsuleDrag.moved) { suppressCapsuleClick = true; setTimeout(() => { suppressCapsuleClick = false; }, 0); }
+  capsuleDrag = null;
+});
+
 /* --------------------- کلیک روی کپسول / بسته شدن --------------------- */
 document.addEventListener('click', () => {
+  if (suppressCapsuleClick) return;
   if (state.view !== 'capsule') return;
   setView(playQueue().length ? 'full' : 'drop');
   window.native.focus();
@@ -836,7 +936,17 @@ window.native.onOpenFile(async (filePath) => {
   window.native.focus();
   save();
 });
+
+// موزیک تازه‌ای که در پوشه پیگیری‌شده ظاهر شده — بی‌سروصدا به ریشه پلی‌لیست اضافه می‌شود (بدون پخش خودکار)
+window.native.onWatchedFile(async (filePath) => {
+  if (playQueue().some((t) => t.path === filePath)) return;
+  const res = await window.native.readTracks([filePath]);
+  if (!res.length) return;
+  state.library.push(...res);
+  rebuildOrder(); renderList(); save();
+});
 document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return; // تایپ در سرچ یا تغییر نام فولدر، میانبرها را فعال نکند
   if (e.key === 'Escape') { hideMenu(); if (state.view !== 'capsule') setView('capsule'); }
   else if (e.key === ' ') { e.preventDefault(); toggle(); }
 });
@@ -869,7 +979,11 @@ list.addEventListener('contextmenu', (e) => {
   if (tEl) showMenu(e.clientX, e.clientY, { kind: 'track', id: tEl.dataset.id, parent: tEl.dataset.parent || null });
   else hideMenu();
 });
-document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  // راست‌کلیک روی خودِ کپسول (نه پنل باز): پخش/توقف، بدون نیاز به باز کردن پنل
+  if (state.view === 'capsule') toggle();
+});
 document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target)) hideMenu(); }, true);
 list.addEventListener('scroll', hideMenu);
 menu.addEventListener('click', (e) => {
@@ -881,6 +995,7 @@ menu.addEventListener('click', (e) => {
     if (b.dataset.act === 'rename') startRenameUI(ctx2.id);
     else if (b.dataset.act === 'ungroup') ungroupFolder(ctx2.id);
     else if (b.dataset.act === 'image') pickFolderImage(ctx2.id);
+    else if (b.dataset.act === 'addmusic') addMusicToFolder(ctx2.id);
     else if (b.dataset.act === 'color') showColorPicker(ctx2.id);
   } else {
     if (b.dataset.act === 'remove') removeById(ctx2.id);
@@ -1019,6 +1134,63 @@ window.addEventListener('pointerup', () => {
   renderList();
 });
 
+/* ------------------------------ تنظیمات ------------------------------ */
+const btnSettings = $('#btnSettings'), btnCloseSettings = $('#btnCloseSettings'), btnResetPos = $('#btnResetPos');
+const setDrag = $('#setDrag'), setTop = $('#setTop'), setStartup = $('#setStartup'), setOrb = $('#setOrb');
+
+btnSettings.addEventListener('click', () => card.classList.add('settings-open'));
+btnCloseSettings.addEventListener('click', () => card.classList.remove('settings-open'));
+btnResetPos.addEventListener('click', () => window.native.resetPosition());
+
+const btnPickWatch = $('#btnPickWatch'), watchFolderSub = $('#watchFolderSub');
+function setWatchUI(folder) {
+  if (folder) {
+    watchFolderSub.textContent = 'در حال پیگیری: ' + folder;
+    btnPickWatch.textContent = 'لغو پیگیری';
+    btnPickWatch.dataset.active = '1';
+  } else {
+    watchFolderSub.textContent = 'موزیک‌های جدیدی که در این پوشه ظاهر شوند، خودکار اضافه می‌شوند — فعلاً انتخاب نشده';
+    btnPickWatch.textContent = 'انتخاب';
+    btnPickWatch.dataset.active = '0';
+  }
+}
+btnPickWatch.addEventListener('click', async () => {
+  if (btnPickWatch.dataset.active === '1') { await window.native.clearWatchFolder(); setWatchUI(null); }
+  else { const folder = await window.native.pickWatchFolder(); if (folder) setWatchUI(folder); }
+});
+
+function wireToggle(input, key) {
+  input.addEventListener('change', () => {
+    window.native.setSetting(key, input.checked);
+    if (key === 'dragEnabled') card.classList.toggle('draggable', input.checked);
+    if (key === 'idleOrbEnabled') { state.idleOrbEnabled = input.checked; armIdleTimer(); }
+  });
+}
+wireToggle(setDrag, 'dragEnabled');
+wireToggle(setTop, 'alwaysOnTop');
+wireToggle(setStartup, 'launchAtStartup');
+wireToggle(setOrb, 'idleOrbEnabled');
+
+async function loadAppSettings() {
+  let s;
+  try { s = await window.native.getSettings(); } catch (_) { return; }
+  if (!s) return;
+  setDrag.checked = !!s.dragEnabled;
+  setTop.checked = s.alwaysOnTop !== false;
+  setStartup.checked = !!s.launchAtStartup;
+  setOrb.checked = s.idleOrbEnabled !== false;
+  card.classList.toggle('draggable', !!s.dragEnabled);
+  state.idleOrbEnabled = s.idleOrbEnabled !== false;
+  setWatchUI(s.watchFolder || null);
+}
+
+/* ------------------------------ جستجو ------------------------------ */
+const searchInput = $('#searchInput');
+searchInput.addEventListener('input', (e) => { state.searchQuery = e.target.value; renderList(); });
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.target.value = ''; state.searchQuery = ''; renderList(); e.target.blur(); }
+});
+
 /* ------------------------------ شروع ------------------------------ */
 async function restoreLibrary(saved) {
   if (!saved) return;
@@ -1051,6 +1223,7 @@ async function restoreLibrary(saved) {
 (async function init() {
   renderNow();
   buildHalo();
+  await loadAppSettings();
   armIdleTimer();
   $('#btnShuffle').classList.toggle('active', state.shuffle);
   updateRepeatUI();

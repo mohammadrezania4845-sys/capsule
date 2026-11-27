@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src media:; font-src 'self'; connect-src 'none'">
-  <title>Capsule</title>
+  <title>Capsule Player</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -74,6 +74,63 @@
       </div>
       <div id="list"></div>
     </div>
+
+    <!-- نوار جستجو + دکمه تنظیمات، زیر پلی‌لیست -->
+    <div id="footer">
+      <div id="searchBar">
+        <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M19.5 19.5 15 15"/></svg>
+        <input id="searchInput" type="text" placeholder="جستجو در موزیک‌ها" autocomplete="off" spellcheck="false">
+      </div>
+      <button id="btnSettings" aria-label="تنظیمات">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4.8a7.6 7.6 0 0 0-2.6-1.5L14 2h-4l-.4 2.3a7.6 7.6 0 0 0-2.6 1.5l-2.4-.8-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-.8a7.6 7.6 0 0 0 2.6 1.5L10 22h4l.4-2.3a7.6 7.6 0 0 0 2.6-1.5l2.4.8 2-3.4-2-1.6Z"/></svg>
+      </button>
+    </div>
+
+    <!-- صفحه تنظیمات؛ همان اندازه پلی‌لیست+نوار جستجو را می‌گیرد -->
+    <div id="settingsPanel">
+      <div id="settingsHead">
+        <button id="btnCloseSettings">بازگشت ‹</button>
+        <span>تنظیمات</span>
+      </div>
+      <div id="settingsList">
+        <label class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title">جابجایی آزاد کپسول</div>
+            <div class="setting-sub">با موس بکشید و هر جای صفحه بگذاریدش؛ وقتی خاموش کنید همان‌جا ثابت می‌ماند</div>
+          </div>
+          <span class="toggle"><input type="checkbox" id="setDrag"><span class="track"><span class="thumb"></span></span></span>
+        </label>
+        <label class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title">همیشه روی سایر پنجره‌ها</div>
+            <div class="setting-sub">کپسول هیچ‌وقت پشت پنجره‌های دیگر پنهان نشود</div>
+          </div>
+          <span class="toggle"><input type="checkbox" id="setTop"><span class="track"><span class="thumb"></span></span></span>
+        </label>
+        <label class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title">اجرای خودکار با ویندوز</div>
+            <div class="setting-sub">با روشن شدن ویندوز، برنامه خودکار باز شود</div>
+          </div>
+          <span class="toggle"><input type="checkbox" id="setStartup"><span class="track"><span class="thumb"></span></span></span>
+        </label>
+        <label class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title">جمع شدن خودکار به دایره</div>
+            <div class="setting-sub">وقتی چند ثانیه با موس سراغ کپسول نروید، جمع شود</div>
+          </div>
+          <span class="toggle"><input type="checkbox" id="setOrb"><span class="track"><span class="thumb"></span></span></span>
+        </label>
+        <div class="setting-row">
+          <div class="setting-text">
+            <div class="setting-title">پوشه پیگیری خودکار</div>
+            <div class="setting-sub" id="watchFolderSub">موزیک‌های جدیدی که در این پوشه ظاهر شوند، خودکار اضافه می‌شوند — فعلاً انتخاب نشده</div>
+          </div>
+          <button id="btnPickWatch" class="mini-btn">انتخاب</button>
+        </div>
+        <button id="btnResetPos">بازگشت کپسول به وسط بالای صفحه</button>
+      </div>
+    </div>
   </div>
 
   <div id="menu" class="menu" hidden>
@@ -83,6 +140,7 @@
     <button data-act="rename" data-for="folder">تغییر نام پوشه</button>
     <button data-act="image" data-for="folder">تغییر عکس پوشه</button>
     <button data-act="color" data-for="folder">تغییر رنگ پوشه</button>
+    <button data-act="addmusic" data-for="folder">افزودن موزیک</button>
     <button data-act="ungroup" data-for="folder" class="danger">حذف پوشه (موزیک‌ها می‌مانند)</button>
   </div>
 
